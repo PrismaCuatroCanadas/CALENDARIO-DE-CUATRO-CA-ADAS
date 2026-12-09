@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14532d">
+<title>Calendario de Cuatro Cañadas</title>
+<style>
+:root{
+  --fondo:#f4f3ec; --tarjeta:#fff; --texto:#1c241d; --suave:#667067; --linea:#e3e2d8;
+  --marca:#14532d; --marca2:#1f7a43;
+  --local:#2e9e44; --unidad:#1d7fd1; --feriado:#d93636; --importante:#d99a00;
+}
+@media (prefers-color-scheme:dark){
+  :root{--fondo:#101511;--tarjeta:#19211b;--texto:#eef2ec;--suave:#a3ada4;--linea:#2b362d;--marca2:#5cc47f}
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--fondo);color:var(--texto);line-height:1.35}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--importante);outline-offset:2px}
+.app{max-width:520px;margin:0 auto;padding:0 12px 32px}
+header{background:linear-gradient(135deg,#14532d,#1f7a43);color:#fff;margin:0 -12px;padding:18px 16px 52px;text-align:center}
+header h1{font-size:1.3rem}
+header p{font-size:.85rem;opacity:.85}
+.tarjeta{background:var(--tarjeta);border:1px solid var(--linea);border-radius:16px;padding:12px;margin-bottom:12px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+#proximo{margin-top:-38px;display:flex;gap:12px;align-items:center;width:100%;text-align:left}
+.cuenta{min-width:68px;text-align:center;background:var(--marca);color:#fff;border-radius:12px;padding:8px 4px}
+.cuenta b{display:block;font-size:1.6rem;line-height:1.1}
+.cuenta span{font-size:.72rem}
+.etq{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--suave)}
+#buscar{width:100%;padding:11px 14px;border-radius:12px;border:1px solid var(--linea);background:var(--tarjeta);margin-bottom:10px}
+.filtros{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.chip{display:flex;align-items:center;justify-content:center;gap:6px;padding:13px 8px;border-radius:14px;border:2px solid var(--c);background:var(--tarjeta);font-size:.9rem;font-weight:700}
+.chip i,.punto{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.guia{text-align:center;margin-bottom:6px}
+.local{--c:var(--local)}.unidad{--c:var(--unidad)}.feriado{--c:var(--feriado)}.importante{--c:var(--importante)}
+.rejilla{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;touch-action:pan-y}
+.sem{text-align:center;font-size:.72rem;font-weight:700;color:var(--suave);padding:4px 0}
+.dia{aspect-ratio:1/1.05;border-radius:10px;background:var(--fondo);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:1.05rem;font-weight:700;border:2px solid transparent}
+.dia.dom{color:var(--feriado)}
+.dia.con{background:color-mix(in srgb,var(--c) 20%,var(--tarjeta))}
+.dia.hoy{border-color:var(--texto)}
+.dia.sel{background:var(--marca);color:#fff}
+.puntos{display:flex;gap:3px;height:7px}
+.puntos i{width:7px;height:7px;border-radius:50%;background:var(--c)}
+.dia.sel .puntos i{box-shadow:0 0 0 1px #fff}
+h2{font-size:1rem;margin-bottom:8px}
+.evento{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--linea)}
+.evento .punto{margin-top:5px}
+.evento .cuerpo{flex:1;min-width:0}
+.evento small{display:block;color:var(--suave)}
+.acciones{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.acciones button{font-size:.8rem;padding:6px 10px;border-radius:8px;border:1px solid var(--linea);font-weight:600}
+.ir{width:100%;text-align:left}
+.vacio{color:var(--suave);font-size:.9rem;padding:6px 0}
+.pasar{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.pasar button{width:64px;height:52px;flex:none;border-radius:12px;background:#157f45;color:#fff;font-size:1.4rem;box-shadow:0 4px 0 #0b4a28}
+.pasar button:active{transform:translateY(3px);box-shadow:0 1px 0 #0b4a28}
+.pasar #titulo{width:auto;flex:1;min-width:0;background:#ffc928;color:#3a2300;font-size:1.1rem;font-weight:800;box-shadow:0 4px 0 #a87400}
+.pasar #titulo:active{box-shadow:0 1px 0 #a87400}
+.pasar button:first-child,.pasar button:last-child{width:58px}
+#selector{background:var(--fondo);border-radius:12px;padding:8px;margin-bottom:10px}
+.anios{display:flex;align-items:center;justify-content:center;gap:18px;margin-bottom:8px;font-size:1.1rem}
+.anios button{width:44px;height:36px;border-radius:8px;background:var(--tarjeta);font-size:1.3rem;font-weight:800}
+.meses{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.meses button{padding:10px 2px;border-radius:8px;background:var(--tarjeta);font-size:.85rem;font-weight:600}
+.meses button[aria-current="true"]{background:#157f45;color:#fff}
+#irHoy{display:block;margin:0 auto 8px;padding:6px 14px;border-radius:99px;border:1px solid var(--linea);font-size:.85rem;font-weight:700}
+.fiestas{margin-bottom:12px}
+.fiesta{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;padding:14px;margin-bottom:8px;border-radius:14px;background:linear-gradient(120deg,#ffe27a,#ffb627);color:#3a2300;border:2px solid #b97a00;box-shadow:0 4px 14px rgba(217,154,0,.35)}
+.fiesta strong,.fiesta small{display:block}.fiesta em{font-style:normal;font-weight:800;font-size:.8rem;background:#7a1f12;color:#fff;border-radius:99px;padding:6px 10px;white-space:nowrap}
+.dia.grande{background:linear-gradient(135deg,#ffe27a,#ffb627);color:#3a2300;border-color:#b3261e;position:relative}
+.dia.grande::after{content:"⭐";position:absolute;top:-7px;right:-5px;font-size:.85rem}
+.dia.grande.sel{outline:3px solid var(--marca2)}
+.evento.grande{background:linear-gradient(120deg,#ffe27a,#ffb627);color:#3a2300;border:2px solid #b97a00;border-radius:12px;padding:10px;margin-bottom:6px}
+.evento.grande small{color:#5c3d00}.evento.grande strong,.evento.grande .cuerpo{font-weight:800}
+.evento.grande .acciones button{background:#fff;color:#3a2300}
+.marca{margin-top:16px;padding-top:12px;border-top:1px solid var(--linea)}
+footer{text-align:center;font-size:.8rem;color:var(--suave);padding:4px 8px}
+.wa{display:inline-block;margin-top:10px;background:#157f45;color:#fff;text-decoration:none;font-weight:700;padding:11px 18px;border-radius:99px;font-size:.9rem}
+.dia.fuera{opacity:.4}
+.dia.finde{opacity:1;border:2px dashed #e8590c;background:#ffd8a8;color:#5a2400;animation:latido 1.1s ease-in-out infinite}
+@keyframes latido{50%{transform:scale(1.04);box-shadow:0 0 0 2px rgba(232,89,12,.3)}}
+@media (prefers-reduced-motion:reduce){.dia.finde{animation:none}}
+.aviso{background:#fff0dc;color:#5a2400;border:2px dashed #e8590c;border-radius:12px;padding:10px;margin-bottom:8px;font-size:.9rem}
+.aviso b{display:block;margin-bottom:2px}
+dialog{width:min(94vw,500px);max-height:85vh;margin:auto;padding:0 14px 14px;border:0;border-radius:18px;background:var(--tarjeta);color:var(--texto)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+.cabeza{position:sticky;top:0;background:var(--tarjeta);display:flex;justify-content:space-between;align-items:center;padding:12px 0 6px}
+.cabeza h2{margin:0}
+#cerrar{width:40px;height:40px;border-radius:50%;background:var(--fondo);font-weight:800}
+.evento.marcada{background:color-mix(in srgb,var(--c) 28%,var(--tarjeta));border:2px solid var(--c);border-radius:12px;padding:10px;margin-bottom:6px;font-weight:800;box-shadow:0 4px 14px color-mix(in srgb,var(--c) 35%,transparent)}
+.evento.marcada small{color:var(--texto)}
+.evento.grande.marcada{background:linear-gradient(120deg,#ffe27a,#ffb627);border:3px solid #b3261e}
+.evento.grande.marcada small{color:#5c3d00}
+.evento.marcada .acciones button{background:var(--tarjeta);color:var(--texto)}
+[hidden]{display:none!important}
+@media print{header{padding:8px;background:none;color:#000}#barra,.filtros,.guia,#irHoy,.pasar,.acciones,#detalle,.wa{display:none!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+/* Un poco más achatado (cerca de 5%) */
+header{padding-top:15px;padding-bottom:50px}
+.tarjeta{padding:11px 12px;margin-bottom:10px}
+.dia{aspect-ratio:1/.99}
+.pasar button{height:50px}
+.evento{padding:9px 0}
+/* Fechas de Mi pueblo en relieve (menos fuerte que los botones de mes) */
+.evento.local{background:color-mix(in srgb,var(--local) 20%,var(--tarjeta));border:1.5px solid var(--local);border-radius:12px;padding:9px 10px;margin-bottom:9px;box-shadow:0 4px 0 #1d6b2e}
+.evento.local.ir:active{transform:translateY(3px);box-shadow:0 1px 0 #1d6b2e}
+.evento.local small{color:var(--texto)}
+.evento.local .acciones button{background:var(--tarjeta);color:var(--texto)}
+.evento.local.grande{background:linear-gradient(120deg,#ffe27a,#ffb627);border:2px solid #b97a00;box-shadow:0 4px 0 #8a5a00}
+.evento.local.grande small{color:#5c3d00}
+.evento.local.grande.marcada{border:3px solid #b3261e}
+.dia.local:not(.grande):not(.finde){box-shadow:0 3px 0 #1d6b2e}
+.dia.grande{box-shadow:0 3px 0 #8a5a00}
+/* Buscador junto a la próxima fecha */
+#barra{margin-top:-38px;padding:8px 10px}
+#barra .fila{display:flex;align-items:center;gap:8px}
+#proximo{margin:0;flex:1;min-width:0;display:flex;gap:10px;align-items:center;text-align:left}
+#lupa{flex:none;width:48px;height:48px;margin-left:auto;border-radius:12px;background:var(--fondo);border:1px solid var(--linea);font-size:1.3rem}
+#buscar{margin:8px 0 0}
+/* Un poco menos de altura */
+header{padding-top:12px;padding-bottom:46px}
+.cuenta{padding:5px 4px}
+.dia{aspect-ratio:1/.95}
+.sem{padding:2px 0}
+#irHoy{margin-bottom:5px;padding:3px 14px}
+/* Día seleccionado: morado, más grande y con brillo */
+.rejilla .dia.sel.sel{position:relative;z-index:2;background:#157f45;color:#fff;border:2px solid #fff;transform:scale(1.18);box-shadow:0 0 0 3px #ffc928,0 0 14px 5px rgba(255,201,40,.8);animation:brillo 1.6s ease-in-out infinite}
+.rejilla .dia.grande.sel{outline:none}
+header h1{font-size:min(1.18rem,5vw)}
+@keyframes brillo{50%{box-shadow:0 0 0 3px #ffc928,0 0 6px 2px rgba(255,201,40,.45)}}
+@media (prefers-reduced-motion:reduce){.rejilla .dia.sel{animation:none}}
+/* Fecha seleccionada: color sólido y días que faltan resaltados */
+.falta{display:inline-block;margin-top:5px;padding:4px 12px;border-radius:99px;background:var(--marca);color:#fff;font-style:normal;font-weight:800;font-size:.9rem}
+.evento.local.marcada{background:#157f45;border:2px solid #0b4a28;color:#fff;box-shadow:0 4px 0 #0b4a28}
+.evento.local.marcada small{color:#fff}
+.evento.local.marcada .punto{background:#ffc928}
+.evento.local.marcada .falta{background:#ffc928;color:#3a2300}
+.evento.local.marcada .acciones button{background:#fff;color:#1c241d}
+.evento.local.grande.marcada{background:linear-gradient(120deg,#ffe27a,#ffb627);border:3px solid #b3261e;color:#3a2300;box-shadow:0 4px 0 #8a5a00}
+.evento.local.grande.marcada small{color:#3a2300}
+.evento.local.grande.marcada .punto{background:#b3261e}
+.evento.local.grande.marcada .falta{background:#b3261e;color:#fff}
+#detalle .cuerpo strong{display:block}
+#detalle .cuerpo small{display:inline-block;margin-right:8px;vertical-align:middle}
+.falta{vertical-align:middle;margin-top:3px;padding:3px 10px;font-size:.85rem}
+/* Lupa con relieve y movimiento */
+#lupa{background:#ffc928;border:0;box-shadow:0 5px 0 #a87400;animation:llamar 2.6s ease-in-out infinite;color:#3a2300;font-weight:800}
+#lupa:active{transform:translateY(4px);box-shadow:0 1px 0 #a87400;animation:none}
+#lupa[aria-expanded="true"]{animation:none}
+@keyframes llamar{0%,70%,100%{transform:none}76%{transform:scale(1.12) rotate(-10deg)}84%{transform:scale(1.12) rotate(10deg)}92%{transform:scale(1.04)}}
+@media (prefers-reduced-motion:reduce){#lupa{animation:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>📅 Calendario de Cuatro Cañadas</h1>
+    <p id="fechaHoy"></p>
+  </header>
+
+  <main>
+    <div class="tarjeta" id="barra">
+      <div class="fila">
+        <button id="proximo"></button>
+        <button id="lupa" aria-label="Buscar una fecha" aria-expanded="false" aria-controls="buscar">🔍</button>
+      </div>
+      <input id="buscar" type="search" hidden placeholder="Busca barrio, comunidad o colegio" aria-label="Buscar barrio, comunidad, colegio, institución o fecha">
+    </div>
+    <section class="tarjeta" id="resultados" hidden aria-live="polite"></section>
+
+    <section class="tarjeta" id="calendario">
+      <div class="pasar">
+        <button id="ant" aria-label="Mes anterior">◀</button>
+        <button id="titulo" aria-expanded="false" aria-controls="selector"></button>
+        <button id="sig" aria-label="Mes siguiente">▶</button>
+      </div>
+      <div id="selector" hidden>
+        <div class="anios"><button id="anioMenos" aria-label="Año anterior">‹</button><b id="anioSel"></b><button id="anioMas" aria-label="Año siguiente">›</button></div>
+        <div class="meses" id="meses"></div>
+      </div>
+      <button id="irHoy">↩ Volver a hoy</button>
+      <div class="rejilla" id="rejilla"></div>
+    </section>
+
+    <section class="tarjeta" id="detalle" aria-live="polite"></section>
+    <section class="tarjeta" id="lista"></section>
+    <section class="fiestas" id="fiestas" aria-label="Fiestas grandes"></section>
+    <p class="etq guia">Toca para ver la lista completa</p>
+    <div class="filtros" id="filtros"></div>
+    <dialog id="ventana" aria-labelledby="ventanaTitulo">
+      <div class="cabeza"><h2 id="ventanaTitulo"></h2><button id="cerrar" aria-label="Cerrar">✕</button></div>
+      <div id="ventanaLista"></div>
+    </dialog>
+  </main>
+
+  <footer>
+    <p>Las fechas de Cuatro Cañadas son una recolección propia de datos. Tu aporte ayuda a preservar nuestra identidad cultural.</p>
+    <a class="wa" target="_blank" rel="noopener"
+       href="https://wa.me/59160000992?text=Hola%2C%20quiero%20corregir%20o%20agregar%20una%20fecha%20al%20calendario%20de%20Cuatro%20Ca%C3%B1adas%3A%20">💬 Corregir o agregar una fecha (60000992)</a>
+    <p class="marca">© <span id="anioMarca"></span> <strong>Prisma Producciones</strong><br>Diseño y realización</p>
+  </footer>
+</div>
+
+<script>
+/* =========================================================
+   TUS FECHAS  (solo necesitas editar esta parte)
+
+   Una línea por día:   "mes-día": [["tipo", "Nombre"]],
+   Dos fechas el mismo día:
+                        "mes-día": [["tipo", "Nombre"], ["tipo", "Otro nombre"]],
+   Tipos: local | unidad | feriado | importante
+   Para destacar como fiesta grande: ["local", "Nombre", "grande"]
+   No olvides la coma al final de cada línea.
+   ========================================================= */
+const eventos = {
+  "1-1": [["feriado", "Año Nuevo 🎉"]],
+  "1-6": [["importante", "Día de los Reyes Magos"]],
+  "1-22": [["feriado", "Día de la Fundación del Estado Plurinacional 🇧🇴"]],
+  "1-28": [["local", "Creación del Municipio de Cuatro Cañadas 🏛️", "grande"]],
+  "2-10": [["importante", "Aniversario de Oruro 🏛️"]],
+  "2-14": [["importante", "Independencia de Santa Cruz (1825)"]],
+  "2-26": [["importante", "Fundación de Santa Cruz de la Sierra 🏛️"]],
+  "3-8": [["importante", "Día Internacional de la Mujer 👩"]],
+  "3-18": [["unidad", "Aniversario de la Unidad Educativa Perla del Oriente"]],
+  "3-19": [["importante", "Día del Padre 👨"]],
+  "3-22": [["importante", "Día del Agua 💧"]],
+  "3-23": [["importante", "Día de la Reivindicación Marítima"]],
+  "4-3": [["local", "Aniversario de la Comunidad 3 de Abril"]],
+  "4-10": [["unidad", "Aniversario de la Unidad Educativa Monte Rico B"]],
+  "4-12": [["importante", "Día del Niño Boliviano 👧🧒"]],
+  "4-15": [["importante", "Aniversario de Tarija 🏛️"]],
+  "4-18": [["unidad", "Aniversario de la Unidad Educativa Palestina"]],
+  "4-22": [["importante", "Día de la Tierra 🌍"]],
+  "4-23": [["importante", "Día del Libro 📚"]],
+  "4-26": [["importante", "Día de la Secretaria 💼"]],
+  "5-1": [["feriado", "Día del Trabajo 🛠️"]],
+  "5-12": [["unidad", "Aniversario de la Unidad Educativa Nacional Cuatro Cañadas"]],
+  "5-25": [["local", "Aniversario de la Comunidad Providencia"], ["importante", "Aniversario de Chuquisaca (Sucre) 🏛️"]],
+  "5-27": [["importante", "Día de la Madre ❤️"]],
+  "6-5": [["local", "Aniversario de la Comunidad 5 de Junio"]],
+  "6-6": [["importante", "Día del Maestro 👩‍🏫"], ["importante", "Día del Medio Ambiente 🌱"]],
+  "6-8": [["local", "Aniversario de la Comunidad Independencia"]],
+  "6-11": [["unidad", "Aniversario de la Unidad Educativa José Luis Castro"]],
+  "6-14": [["local", "Aniversario de la Comunidad 14 de Junio"]],
+  "6-20": [["unidad", "Aniversario de la Unidad Educativa San Antonio"]],
+  "6-21": [["feriado", "Año Nuevo Andino Amazónico 🌄"]],
+  "6-22": [["local", "Aniversario de la Comunidad Las Palmas"]],
+  "6-24": [["importante", "San Juan 🔥"]],
+  "7-1": [["local", "Aniversario de la Comunidad Linares"]],
+  "7-13": [["local", "Aniversario de la Comunidad Nuevo Palmar"]],
+  "7-16": [["importante", "Aniversario de La Paz 🏛️"]],
+  "7-27": [["unidad", "Aniversario de la Unidad Educativa Juan Pablo II"]],
+  "7-28": [["local", "Aniversario del Pueblo de Cuatro Cañadas 🎉", "grande"]],
+  "8-2": [["importante", "Día del Campesino Boliviano 🌾"]],
+  "8-6": [["feriado", "Día de la Independencia de Bolivia 🇧🇴"]],
+  "8-7": [["importante", "Día de las Fuerzas Armadas"]],
+  "8-17": [["local", "Aniversario de la Comunidad Monte Rico"], ["unidad", "Aniversario de la Unidad Educativa Sagrado Corazón de Jesús"], ["importante", "Día de la Bandera Boliviana 🇧🇴"]],
+  "8-26": [["local", "Aniversario de la Comunidad 26 de Agosto"], ["unidad", "Aniversario de la Unidad Educativa 26 de Agosto"], ["importante", "Día del Adulto Mayor 👵👴"]],
+  "9-3": [["local", "Aniversario de la Comunidad Puerto Rico"]],
+  "9-14": [["local", "Aniversario de la Comunidad Naciones Unidas"], ["importante", "Aniversario de Cochabamba 🏛️"]],
+  "9-17": [["local", "Aniversario de la Comunidad Villa Primavera"]],
+  "9-21": [["importante", "Día del Estudiante, la Primavera y el Amor 🌸"]],
+  "9-24": [["feriado", "Aniversario de Santa Cruz (feriado departamental) 🏛️"], ["importante", "Creación del departamento de Pando 🏛️"]],
+  "9-28": [["local", "Aniversario de la Comunidad San Miguel de los Ángeles"], ["local", "Aniversario de la Comunidad San Miguel Florida"]],
+  "9-29": [["unidad", "Aniversario de la Unidad Educativa San Miguel Florida"]],
+  "10-1": [["importante", "Día del Árbol 🌳"]],
+  "10-11": [["importante", "Día de la Mujer Boliviana 👩"], ["importante", "Efeméride de Pando (Batalla de Bahía) 🏛️"]],
+  "10-12": [["local", "Aniversario de la Comunidad Colonia 12 de Octubre"]],
+  "10-18": [["local", "Aniversario de la Comunidad Los Olivos"]],
+  "11-1": [["importante", "Todos Santos (primer día) 🕯️"]],
+  "11-2": [["feriado", "Todos Santos 🕯️"]],
+  "11-10": [["importante", "Aniversario de Potosí 🏛️"]],
+  "11-18": [["importante", "Aniversario de Beni 🏛️"]],
+  "12-25": [["feriado", "Navidad 🎄"]]
+};
+
+/* Feriados que el Gobierno decreta solo para un año. */
+const DECRETOS = {
+  2026: {
+    "1-23": [["feriado", "Feriado trasladado del 22 de enero"]],
+    "6-5": [["feriado", "Feriado adicional (después de Corpus Christi)"]],
+    "6-22": [["feriado", "Feriado trasladado del 21 de junio"]],
+    "8-7": [["feriado", "Feriado adicional por la Independencia"]]
+  }
+};
+/* FECHAS GENERADAS CON EXCEL: pega solo entre las dos marcas. */
+const NUEVAS = [
+// ▼▼▼ PEGA AQUÍ ▼▼▼
+
+// ▲▲▲ HASTA AQUÍ ▲▲▲
+];
+/* ================= FIN DE TUS FECHAS ===================== */
+
+/* Si caen domingo, pasan al lunes (DS 2750). */
+const SE_TRASLADAN = ["1-1","1-22","5-1","6-21","8-6","12-25"];
+
+const TIPOS = {local:"Mi pueblo",unidad:"Colegios",feriado:"Feriados",importante:"Fechas cívicas"};
+const ORDEN = Object.keys(TIPOS);
+const MESES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+const DIAS = ["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
+
+const $ = id => document.getElementById(id);
+const fecha = (a,m,d) => new Date(Date.UTC(a,m,d));
+const mas = (f,n) => new Date(f.getTime() + n*864e5);
+const clave = f => `${f.getUTCMonth()+1}-${f.getUTCDate()}`;
+const iso = f => f.toISOString().slice(0,10);
+const largo = f => `${DIAS[f.getUTCDay()]} ${f.getUTCDate()} de ${MESES[f.getUTCMonth()].toLowerCase()}`;
+
+function hoyBolivia(){
+  const [a,m,d] = new Intl.DateTimeFormat("en-CA",{timeZone:"America/La_Paz",year:"numeric",month:"2-digit",day:"2-digit"})
+    .format(new Date()).split("-").map(Number);
+  return fecha(a,m-1,d);
+}
+
+function pascua(y){
+  const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),
+    g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,
+    l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),n=h+l-7*m+114;
+  return fecha(y,Math.floor(n/31)-1,n%31+1);
+}
+
+const escapar = t => t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+const plano = t => t.replace(/&quot;/g,'"').replace(/&lt;/g,"<").replace(/&amp;/g,"&");
+const cache = {};
+function eventosDelAnio(a){
+  if(cache[a]) return cache[a];
+  const mapa = {};
+  const poner = (k,tipo,texto,fijo,grande) => (mapa[k] ||= []).push({tipo,texto:escapar(texto),fijo,grande});
+  const cargar = (lista,fijo) => Object.entries(lista).forEach(([k,dia]) =>
+    dia.forEach(([t,x,g]) => poner(k,t,x,fijo,g==="grande")));
+  cargar(eventos,true);
+  cargar(DECRETOS[a] || {},false);
+  NUEVAS.forEach(([k,t,x,g,solo]) => { if(!solo || solo===a) poner(k,t,x,!solo,g==="grande"); });
+  const p = pascua(a);
+  [[-48,"Carnaval 🎭"],[-47,"Carnaval 🎭"],[-2,"Viernes Santo ✝️"],[60,"Corpus Christi ⛪"]]
+    .forEach(([n,x]) => poner(clave(mas(p,n)),"feriado",x,false));
+  const decreto = DECRETOS[a] || {};
+  SE_TRASLADAN.forEach(k => {
+    const [m,d] = k.split("-").map(Number), f = fecha(a,m-1,d), lunes = clave(mas(f,1));
+    if(f.getUTCDay()===0 && !decreto[lunes] && !NUEVAS.some(n => n[0]===lunes && n[1]==="feriado" && n[4]===a)) poner(lunes,"feriado","Feriado trasladado del domingo",false);
+  });
+  Object.values(mapa).forEach(l => l.sort((x,y) => !!y.grande-!!x.grande || ORDEN.indexOf(x.tipo)-ORDEN.indexOf(y.tipo)));
+  return cache[a] = mapa;
+}
+
+const hoy = hoyBolivia();
+let anio = hoy.getUTCFullYear(), mes = hoy.getUTCMonth(), elegido = null, marcada = false;  /* marcada: el usuario tocó la fecha */
+
+const visibles = f => eventosDelAnio(f.getUTCFullYear())[clave(f)] || [];
+const faltan = f => Math.round((f-hoy)/864e5);
+const cuando = n => n===0 ? "¡Es hoy!" : n===1 ? "Mañana" : `Faltan ${n} días`;
+
+function tarjetaEvento(f,e){
+  const d = document.createElement("div");
+  d.className = `evento ${e.tipo}${e.grande?" grande":""}`;
+  d.innerHTML = `<span class="punto"></span><div class="cuerpo"><strong>${e.texto}</strong>
+    <small>${largo(f)}</small>${faltan(f)>=0 ? `<em class="falta">${cuando(faltan(f))}</em>` : ""}
+    <div class="acciones"><button data-a="compartir">📤 Compartir</button><button data-a="agendar">⏰ Recordarme</button></div></div>`;
+  d.querySelector('[data-a="compartir"]').onclick = () => compartir(f,e);
+  d.querySelector('[data-a="agendar"]').onclick = () => agendar(f,e);
+  return d;
+}
+
+function compartir(f,e){
+  const texto = `📅 ${plano(e.texto)}\n${largo(f)} de ${f.getUTCFullYear()}\nCalendario de Cuatro Cañadas`;
+  const porWhatsApp = () => window.open("https://wa.me/?text="+encodeURIComponent(texto),"_blank");
+  if(navigator.share) navigator.share({text:texto}).catch(err => { if(err.name!=="AbortError") porWhatsApp(); });
+  else porWhatsApp();
+}
+
+/* iPhone abre el archivo .ics en su Calendario. Android y computadora
+   abren Google Calendar con el evento ya llenado: falta tocar "Guardar". */
+function agendar(f,e){
+  const ymd = x => iso(x).replace(/-/g,"");
+  if(!/iPhone|iPad|iPod/.test(navigator.userAgent)){
+    const q = new URLSearchParams({action:"TEMPLATE", text:plano(e.texto),
+      dates:`${ymd(f)}/${ymd(mas(f,1))}`, details:"Calendario de Cuatro Cañadas"});
+    if(e.fijo) q.set("recur","RRULE:FREQ=YEARLY");
+    window.open("https://calendar.google.com/calendar/render?"+q,"_blank");
+    return;
+  }
+  const ics = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Cuatro Canadas//Calendario//ES","BEGIN:VEVENT",
+    `UID:${ymd(f)}-${encodeURIComponent(e.texto)}@cuatrocanadas`,
+    `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d{3}/g,"")}`,
+    `DTSTART;VALUE=DATE:${ymd(f)}`,`DTEND;VALUE=DATE:${ymd(mas(f,1))}`,
+    e.fijo ? "RRULE:FREQ=YEARLY" : "", `SUMMARY:${plano(e.texto)}`,
+    "BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:Recordatorio","TRIGGER:-P1D","END:VALARM",
+    "END:VEVENT","END:VCALENDAR"].filter(Boolean).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([ics],{type:"text/calendar;charset=utf-8"}));
+  a.download = "recordatorio.ics";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/* Lleva la vista al calendario para ver el día elegido. */
+function verEnCalendario(f){
+  abrirSelector(false);
+  irA(f,true);
+  $("calendario").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+/* Sábado y domingo anteriores y posteriores a una fiesta local entre semana. */
+function finesCercanos(f){
+  const dia = f.getUTCDay();
+  if(dia===0 || dia===6 || !visibles(f).some(e => e.tipo==="local")) return null;
+  const antes = mas(f,-(dia+1)), despues = mas(f,6-dia);
+  return [[antes,mas(antes,1)],[despues,mas(despues,1)]];
+}
+const corto = f => `${DIAS[f.getUTCDay()].toLowerCase()} ${f.getUTCDate()} de ${MESES[f.getUTCMonth()].toLowerCase()}`;
+
+function irA(f,marcar=false){
+  anio = f.getUTCFullYear(); mes = f.getUTCMonth(); elegido = marcar ? f : null; marcada = marcar;
+  dibujar();
+}
+
+function dibujarProximo(){
+  const caja = $("proximo");
+  for(let n=0;n<=400;n++){
+    const f = mas(hoy,n);
+    const lista = visibles(f);
+    if(!lista.length) continue;
+    caja.hidden = false;
+    caja.innerHTML = `<div class="cuenta"><b>${n===0?"🎉":n}</b><span>${n===0?"hoy":n===1?"día":"días"}</span></div>
+      <div><div class="etq">${n===0?"Hoy celebramos":"Próxima fecha"}</div>
+      <strong>${lista.map(e=>e.texto).join(" · ")}</strong><div class="etq">${largo(f)}</div></div>`;
+    caja.onclick = () => irA(f,true);
+    return;
+  }
+  caja.hidden = true;
+}
+
+/* Próxima vez que ocurre cada fecha que cumple la condición. */
+function proximas(condicion){
+  const vistos = new Set(), lista = [];
+  for(let n=0;n<=400;n++){
+    const f = mas(hoy,n);
+    visibles(f).forEach(e => {
+      if(condicion(e) && !vistos.has(e.texto)){ vistos.add(e.texto); lista.push([f,e]); }
+    });
+  }
+  return lista;
+}
+
+function fila(f,e,alTocar){
+  const b = document.createElement("button");
+  b.className = `evento ir ${e.tipo}${e.grande?" grande":""}`;
+  b.innerHTML = `<span class="punto"></span><span class="cuerpo">${e.texto}<small>${largo(f)} de ${f.getUTCFullYear()} · ${cuando(faltan(f))}</small></span>`;
+  b.onclick = alTocar;
+  return b;
+}
+
+function dibujarFiestas(){
+  const caja = $("fiestas"), lista = proximas(e => e.grande);
+  caja.innerHTML = "";
+  lista.forEach(([f,e]) => {
+    const b = document.createElement("button");
+    b.className = "fiesta";
+    b.innerHTML = `<strong>${e.texto}</strong><em>${cuando(faltan(f))}</em>`;
+    b.onclick = () => verEnCalendario(f);
+    caja.appendChild(b);
+  });
+  caja.hidden = !lista.length;
+}
+
+function abrirLista(tipo){
+  $("ventanaTitulo").textContent = TIPOS[tipo];
+  const caja = $("ventanaLista");
+  caja.innerHTML = "";
+  proximas(e => e.tipo===tipo).forEach(([f,e]) =>
+    caja.appendChild(fila(f,e,() => { $("ventana").close(); verEnCalendario(f); })));
+  $("ventana").showModal();
+  $("ventana").scrollTop = 0;
+}
+
+function dibujar(){
+  $("titulo").textContent = `${MESES[mes]} ${anio} ▾`;
+  $("anioSel").textContent = anio;
+  $("meses").innerHTML = "";
+  MESES.forEach((nombre,i) => {
+    const b = document.createElement("button");
+    b.textContent = nombre;
+    b.setAttribute("aria-current", i===mes);
+    b.onclick = () => { abrirSelector(false); mover(i-mes); };
+    $("meses").appendChild(b);
+  });
+  $("irHoy").hidden = anio===hoy.getUTCFullYear() && mes===hoy.getUTCMonth();
+
+  const g = $("rejilla");
+  g.innerHTML = ["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"].map(d=>`<div class="sem">${d}</div>`).join("");
+  const primero = fecha(anio,mes,1), total = fecha(anio,mes+1,0).getUTCDate(), ultimo = fecha(anio,mes,total);
+  const fines = elegido && elegido.getUTCMonth()===mes ? finesCercanos(elegido) : null;
+  const marcados = new Set((fines || []).flat().map(Number));
+  let desde = mas(primero,-((primero.getUTCDay()+6)%7));
+  let hasta = mas(ultimo,(7-ultimo.getUTCDay())%7);
+  /* Agrega una semana si un fin de semana marcado queda fuera. */
+  if(fines && fines[0][0] < desde) desde = mas(desde,-7);
+  if(fines && fines[1][1] > hasta) hasta = mas(hasta,7);
+  for(let f=desde; f<=hasta; f=mas(f,1)){
+    const lista = visibles(f), b = document.createElement("button");
+    const tipos = [...new Set(lista.map(e=>e.tipo))];
+    b.className = ["dia", f.getUTCDay()===0?"dom":"", tipos.length?"con "+tipos[0]:"",
+      lista.some(e=>e.grande)?"grande":"", +f===+hoy?"hoy":"", +f===+elegido?"sel":"",
+      f.getUTCMonth()!==mes?"fuera":"", marcados.has(+f)?"finde":""].join(" ");
+    b.dataset.fecha = iso(f);
+    b.innerHTML = `${f.getUTCDate()}<span class="puntos">${tipos.map(t=>`<i class="${t}"></i>`).join("")}</span>`;
+    b.setAttribute("aria-label", `${largo(f)}${lista.length?": "+lista.map(e=>e.texto).join(", "):""}${marcados.has(+f)?" (posible fin de semana de festejo)":""}`);
+    b.setAttribute("aria-pressed", +f===+elegido);
+    b.onclick = () => {
+      if(marcada && +f===+elegido){ elegido = null; marcada = false; dibujar(); }  /* segundo toque: quitar */
+      else irA(f,true);
+    };
+    g.appendChild(b);
+  }
+
+  const det = $("detalle");
+  det.hidden = !elegido;
+  if(elegido){
+  det.innerHTML = `<h2>${largo(elegido)} de ${elegido.getUTCFullYear()}</h2>`;
+  const delDia = visibles(elegido);
+  if(delDia.length) delDia.forEach(e => {
+    const t = tarjetaEvento(elegido,e);
+    if(marcada) t.classList.add("marcada");
+    det.appendChild(t);
+  });
+  else det.insertAdjacentHTML("beforeend",`<p class="vacio">No hay fechas registradas este día. Toca un día de color.</p>`);
+  if(fines){
+    const [[s1,d1],[s2,d2]] = fines;
+    det.insertAdjacentHTML("beforeend",`<div class="aviso" role="status"><b>⚠️ El festejo puede moverse a un fin de semana</b>
+      Anterior: ${corto(s1)} y ${corto(d1)}.<br>Posterior: ${corto(s2)} y ${corto(d2)}.<br>Confirma la fecha con los organizadores.</div>`);
+  }
+  }
+
+  const lst = $("lista");
+  lst.innerHTML = `<h2>📌 En ${MESES[mes].toLowerCase()} de ${anio}</h2>`;
+  let hay = false;
+  const delMes = [];
+  for(let d=1;d<=total;d++){
+    const f = fecha(anio,mes,d);
+    visibles(f).forEach(e => delMes.push([f,e]));
+  }
+  const esElegida = f => marcada && +f===+elegido;
+  delMes.filter(([f]) => !esElegida(f)).forEach(([f,e]) => {
+    hay = true;
+    const b = document.createElement("button");
+    b.className = `evento ir ${e.tipo}${e.grande?" grande":""}`;
+    b.innerHTML = `<span class="punto"></span><span class="cuerpo">${e.texto}<small>${largo(f)}</small></span>`;
+    b.onclick = () => verEnCalendario(f);
+    lst.appendChild(b);
+  });
+  if(!hay) lst.insertAdjacentHTML("beforeend",`<p class="vacio">${delMes.length ? "No hay más fechas este mes." : "No hay fechas para mostrar este mes."}</p>`);
+}
+
+/* Buscador: muestra la próxima vez que se celebra cada coincidencia. */
+const limpio = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+function buscar(){
+  const q = limpio($("buscar").value.trim()), caja = $("resultados");
+  caja.hidden = q.length < 2;
+  if(caja.hidden) return;
+  const hallados = proximas(e => limpio(e.texto).includes(q));
+  caja.innerHTML = `<h2>${hallados.length ? "Resultados" : "No se encontró ninguna fecha"}</h2>`;
+  hallados.forEach(([f,e]) => caja.appendChild(fila(f,e,() => {
+    abrirBuscador(false); verEnCalendario(f);
+  })));
+}
+
+function dibujarFiltros(){
+  ORDEN.forEach(t => {
+    const b = document.createElement("button");
+    b.className = `chip ${t}`;
+    b.innerHTML = `<i></i>${TIPOS[t]}`;
+    b.setAttribute("aria-haspopup","dialog");
+    b.onclick = () => abrirLista(t);
+    $("filtros").appendChild(b);
+  });
+}
+
+/* La lupa muestra u oculta el buscador. */
+function abrirBuscador(abierto){
+  $("buscar").hidden = !abierto;
+  $("lupa").setAttribute("aria-expanded",abierto);
+  $("lupa").textContent = abierto ? "✕" : "🔍";
+  if(abierto) $("buscar").focus();
+  else { $("buscar").value = ""; $("resultados").hidden = true; }
+}
+
+/* Desplegable de mes y año. */
+function abrirSelector(abierto){
+  $("selector").hidden = !abierto;
+  $("titulo").setAttribute("aria-expanded",abierto);
+}
+
+function mover(n){
+  const f = fecha(anio,mes+n,1);
+  const esteMes = f.getUTCFullYear()===hoy.getUTCFullYear() && f.getUTCMonth()===hoy.getUTCMonth();
+  irA(esteMes ? hoy : f);  /* cambiar de mes no selecciona ningún día */
+}
+
+$("titulo").onclick = () => abrirSelector($("selector").hidden);
+$("anioMenos").onclick = () => mover(-12);
+$("anioMas").onclick = () => mover(12);
+$("cerrar").onclick = () => $("ventana").close();
+$("ventana").onclick = e => { if(e.target===$("ventana")) $("ventana").close(); };
+$("ant").onclick = () => mover(-1);
+$("sig").onclick = () => mover(1);
+$("irHoy").onclick = () => irA(hoy);
+$("buscar").oninput = buscar;
+$("lupa").onclick = () => abrirBuscador($("buscar").hidden);
+
+let x0 = null, y0 = null;
+$("rejilla").addEventListener("touchstart", e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, {passive:true});
+$("rejilla").addEventListener("touchend", e => {
+  const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+  if(Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.5) mover(dx<0?1:-1);
+}, {passive:true});
+
+$("fechaHoy").textContent = `Hoy es ${largo(hoy).toLowerCase()} de ${hoy.getUTCFullYear()}`;
+$("anioMarca").textContent = hoy.getUTCFullYear();
+dibujarFiltros();
+dibujarFiestas();
+dibujarProximo();
+dibujar();
+</script>
+</body>
+</html>
